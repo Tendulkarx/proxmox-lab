@@ -8,12 +8,21 @@
 # Environment (Semaphore's secrets). terraform: PG_CONN_STR, TF_VAR_prx1_api_token,
 # TF_VAR_prx2_api_token, SSH_PUBLIC_KEY (the VMs' cloud-init key). Ansible: SSH_PRIVATE_KEY_B64,
 # DOMAIN, PVE_ALERT_USER, PVE_ALERT_PASSWORD, BESZEL_AGENT_TOKEN, BESZEL_AGENT_KEY,
-# VM_CONSOLE_PASSWORD (each role reads $NAME before 1Password).
+# VM_CONSOLE_PASSWORD (each role reads $NAME before 1Password). Both: KUMA_PUSH_URL (optional).
 # On the Mac the make targets do the same with 1Password; this script is for a machine without it.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-summary() { echo; echo "== drift-check $1: $2"; }
+# Prints the result and, if KUMA_PUSH_URL is set, reports it to Uptime Kuma (push monitor "Drift checks
+# (Semaphore)", Backups and jobs): up when it matches, down with the reason otherwise. A missed night
+# shows there as no heartbeat.
+summary() {
+  echo; echo "== drift-check $1: $2"
+  [ -n "${KUMA_PUSH_URL:-}" ] || return 0
+  local status=down; case $2 in "matches the repo") status=up ;; esac
+  curl -fsS -o /dev/null --max-time 15 -G "$KUMA_PUSH_URL" --data-urlencode "status=$status" \
+    --data-urlencode "msg=$1: $2" || echo "(heartbeat to Uptime Kuma failed)"
+}
 
 ansible_check() {  # <inventory> <playbook> [extra args]: exit 2 if any task would change
   local inv=$1 play=$2 key log; shift 2
