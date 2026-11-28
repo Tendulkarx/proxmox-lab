@@ -90,6 +90,11 @@ go-ahead after a preview (house rules).
 6. **API and first visit**: find the app's API, create read-only integrations it can use (a
    Proxmox user `<app>@pve` with role `PVEAuditor` and a token per host; existing keys referenced
    from 1Password), and configure the app through the API so the first visit is not empty.
+   Then add it to the Homelable map, which cannot see Docker by itself: a node of type Docker
+   Container under its server (no IP: Homelable refuses a second node with the server's address),
+   linked to the server with a `virtual` link, its role in the notes, and a check on the same
+   address as its Uptime Kuma monitor (`https` for a web app, `tcp` `<ip>:<port>` for a database).
+   Helpers (a broker, a socket proxy, an agent) stay off the map.
 7. **Documentation**: the prdsrv1 rows in `docs/home-setup-map.md` (and the dumps line, if step 4
    applied), `docs/disaster-recovery.md` likewise, a row in `docs/decisions.md`; in the vault,
    `Reference - Home Network` (host rows and service table), `Reference - Self-Hosted Services`,
