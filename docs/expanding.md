@@ -56,6 +56,48 @@ Built from the template, so it is fully reproducible from code. The `prod-vm` mo
    (only the lab VMIDs are excluded).
 6. Add a UniFi DNS record if it needs a name.
 
+## New production app (prdsrv1)
+
+Look before building: read the homelab-apps README, pick a name and check it, its port and the
+`<name>.` address are free, and read the app's own docs for its API. Then do every step below; an
+app is not finished until the last one is done. Steps that change a Proxmox host need O'Neil's
+go-ahead after a preview (house rules).
+
+1. **homelab-apps**: a folder `<app>/` with `docker-compose.yml` (exact image tag, never `latest`;
+   `container_name`; the external `proxy` network for whatever Caddy reaches; `${DOMAIN:?}` for the
+   address; data in `./data`; any published port on `127.0.0.1` only) and `.env.example` holding
+   only `op://` references. Add the folder to `hosts/prdsrv1`, a route to `caddy/etc/Caddyfile`,
+   and a row to the README table.
+2. **1Password**: item `homelab-<app>` in vault Development. A Login item when the app has a login
+   (username `turbx`, a generated password, website the full `https://<app>.<domain>` address),
+   otherwise a Secure Note. One field per `.env` line in section `env`; tags `Homelab/app-env`,
+   `Homelab/prdsrv1` and a role tag (`Homelab/monitoring`, `Homelab/network`, ...); the notes line
+   "Environment for /opt/docker/<app>/.env on prdsrv1 (10.69.20.113) ... Reference:
+   op://Development/homelab-<app>/env/<NAME>". Shared values (`DOMAIN`, a key another app owns)
+   are referenced from their own item, never copied.
+3. **Deploy**: commit and push; on prdsrv1 `git pull`, `git sparse-checkout set $(cat
+   hosts/$(hostname -s))`; write `.env` with `op inject -i .env.example` piped over SSH (mode 600);
+   `docker compose up -d`; reload Caddy. Verify the HTTPS address, the 1Password login, and that
+   any default login is refused.
+4. **Backups**: if the app keeps state beyond files Proxmox backs up consistently (a database,
+   SQLite), add a part to `backups/dump.sh` (online copy) and its line in the header; the off-site
+   copy takes all of `/opt/backups`. Test the part once.
+5. **Monitoring and dashboard**: an Uptime Kuma HTTP monitor (60 s, the Gmail notification, the
+   app's health address) placed in the `Apps` group of status page `homelab`; a tile in
+   `homarr/apps.toml` (and `build-board.py`), then `python3 homarr/theme/layout.py --dry-run` and
+   the real run; the host line in `homarr/widgets/notes.html`. Check `./check-updates.sh` lists the
+   image. Dozzle, Beszel and Arcane pick the containers up by themselves: confirm.
+6. **API and first visit**: find the app's API, create read-only integrations it can use (a
+   Proxmox user `<app>@pve` with role `PVEAuditor` and a token per host; existing keys referenced
+   from 1Password), and configure the app through the API so the first visit is not empty.
+7. **Documentation**: the prdsrv1 rows in `docs/home-setup-map.md` (and the dumps line, if step 4
+   applied), `docs/disaster-recovery.md` likewise, a row in `docs/decisions.md`; in the vault,
+   `Reference - Home Network` (host rows and service table), `Reference - Self-Hosted Services`,
+   `Guide - Home Lab Secret Rotation`, and a guide note for the app linked from `Index - Home Lab`;
+   a row in agentic-os `07-home-tech/MEMORY.md`.
+
+proxmox-lab and homelab-apps are public: no domain, Gmail address, secret or hash in either.
+
 ## Deploying applications from the repo (the next big step)
 
 Today prdsrv2's Docker stacks are edited by hand in `/opt/docker`. Bringing them into the repo
