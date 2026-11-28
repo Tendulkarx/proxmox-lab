@@ -54,4 +54,4 @@ all:
             - { port: 2375, comment: "read-only Docker API, for Homarr on prdsrv1", allow: [10.69.20.113] }
       vars:
         ansible_user: turbx
-        ansible_ssh_private_key_file: ~/.ssh/id_ed25519_homelab
+        # The key comes from ansible.cfg (private_key_file), so a run elsewhere (Semaphore) can pass its own

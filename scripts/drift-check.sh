@@ -5,9 +5,10 @@
 #   scripts/drift-check.sh terraform   terraform plan for prod (read-only Proxmox token)
 #   scripts/drift-check.sh hosts       Ansible --check --diff against prx1 and prx2 (make hosts-check)
 #   scripts/drift-check.sh vms         Ansible --check --diff against the prod VMs (make configure ENV=prod)
-# Environment (Semaphore's secrets): PG_CONN_STR, TF_VAR_prx1_api_token, TF_VAR_prx2_api_token for
-# terraform; SSH_PRIVATE_KEY_B64, DOMAIN, PVE_ALERT_USER, PVE_ALERT_PASSWORD, BESZEL_AGENT_TOKEN,
-# BESZEL_AGENT_KEY, VM_CONSOLE_PASSWORD for Ansible (each role reads $NAME before 1Password).
+# Environment (Semaphore's secrets). terraform: PG_CONN_STR, TF_VAR_prx1_api_token,
+# TF_VAR_prx2_api_token, SSH_PUBLIC_KEY (the VMs' cloud-init key). Ansible: SSH_PRIVATE_KEY_B64,
+# DOMAIN, PVE_ALERT_USER, PVE_ALERT_PASSWORD, BESZEL_AGENT_TOKEN, BESZEL_AGENT_KEY,
+# VM_CONSOLE_PASSWORD (each role reads $NAME before 1Password).
 # On the Mac the make targets do the same with 1Password; this script is for a machine without it.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -41,6 +42,10 @@ case $MODE in
     cd terraform/envs/prod || exit 1
     export TF_IN_AUTOMATION=1 TF_PLUGIN_CACHE_DIR=${TF_PLUGIN_CACHE_DIR:-$HOME/.terraform.d/plugin-cache}
     mkdir -p "$TF_PLUGIN_CACHE_DIR"
+    # The VMs' cloud-init key is read from a file (~/.ssh on the Mac); here it comes from SSH_PUBLIC_KEY
+    if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
+      pub=$(mktemp); printf '%s\n' "$SSH_PUBLIC_KEY" > "$pub"; export TF_VAR_ssh_public_key_file=$pub
+    fi
     terraform init -input=false -no-color > /dev/null || { summary terraform "ERROR (init)"; exit 1; }
     terraform plan -input=false -no-color -lock-timeout=120s -detailed-exitcode -out=drift.tfplan
     rc=$?
