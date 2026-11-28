@@ -48,6 +48,7 @@ From any folder, `lab <command>` runs the make target here (`lab` alone goes to 
 | Remove lab VM | delete its line and `make up`, or `make down NAME=<vm>` |
 | Log in | `make ssh NAME=<vm>` |
 | Health check | `make audit` (reports in `audit/`) |
+| Did the lab drift from the repo? | Semaphore checks every night (`semaphore.`): an email or `Drift checks (Semaphore)` down means a check found a difference; the run's last line says which. Run one now: Semaphore, project proxmox-lab, the job, **Run**. On the Mac without Semaphore: `make plan ENV=prod`, `make hosts-check`, `make configure ENV=prod ARGS="--check --diff"` |
 | Preview prod changes | `make plan ENV=prod` |
 | Apply prod changes | `make up ENV=prod` |
 | Re-apply VM config | `make configure ENV=prod` / `ENV=lab` |

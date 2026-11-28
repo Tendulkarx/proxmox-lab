@@ -96,7 +96,8 @@ go-ahead after a preview (house rules).
    linked to the server with a `virtual` link, its role in the notes, and a check on the same
    address as its Uptime Kuma monitor (`https` for a web app, `tcp` `<ip>:<port>` for a database).
    Helpers (a broker, a socket proxy, an agent) stay off the map. Fill in its Homelable page
-   (Documentation; made when the node is added): the one-line summary, Configuration (homelab-apps
+   (Documentation; a node added through the API gets no page, so make it with
+   `POST /api/v1/documents/scaffold` and the node's `device_id`): the one-line summary, Configuration (homelab-apps
    folder, 1Password item), Operations (restart, backup, update, monitor), Troubleshooting,
    Dependencies and criticality (`high` if other things break without it). Only those sections:
    the rest is regenerated from the device. Short facts there, longer guides in the vault, linked.
@@ -145,7 +146,7 @@ QDevice for quorum. Keep standalone until there is a reason.
 | Packer golden image | Christian's `proxmox-iso-ubuntu`: builds template 9000 from the ISO with everything pre-baked, replacing `prep-host.sh`'s template step |
 | Other OSes | Another template (e.g. Debian 13 as 9001) and a `template_id` per VM |
 | Windows in Ansible | WinRM or OpenSSH on prdsrv1, a `windows` inventory group, `ansible.windows` modules |
-| Semaphore UI | A management VM running Ansible/Terraform on a schedule, so the lab no longer depends on the Mac being awake |
+| Semaphore UI | **Running since 2026-11-28** (decision 89) for nightly drift checks only. Scheduled applies would be the next step; for now applying stays on the Mac |
 | Monitoring | Uptime Kuma already runs; add node-exporter via Ansible and Grafana/Prometheus as a stack |
 | Remote repo + CI | Push to a private GitHub repo; a CI job can run `terraform validate` and `ansible-lint` on every change |
 

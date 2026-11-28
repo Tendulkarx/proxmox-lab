@@ -36,7 +36,7 @@ Windows machines only accept SSH and Remote Desktop from these three ranges.
 |---|---|---|---|
 | prx1 (`prx-server-1`) | Proxmox VE 9, 62 GB RAM, main host | 10.69.20.130 | `ansible/roles/pve_host` (`make hosts`) |
 | prx2 (`prx-server-2`) | Proxmox VE 9, 7.6 GB RAM: Proxmox Backup Server (datastore `main`, UI on port 8007), storage `archive`, prdsrv3 | 10.69.20.131 | same, plus role `pbs` |
-| prdsrv1 | Ubuntu VM on prx1 (VMID 100): the apps and Caddy (Homarr dashboard at `home.`/`dash.`, Paperless, n8n, Metabase, Dozzle, Arcane, Homelable lab map at `homelable.`); Windows until 2026-09-30 | 10.69.20.113 | Terraform prod + Ansible + dotfiles |
+| prdsrv1 | Ubuntu VM on prx1 (VMID 100): the apps and Caddy (Homarr dashboard at `home.`/`dash.`, Paperless, n8n, Metabase, Dozzle, Arcane, Homelable lab map at `homelable.`, Semaphore drift checks at `semaphore.`); Windows until 2026-09-30 | 10.69.20.113 | Terraform prod + Ansible + dotfiles |
 | prdsrv3 | Ubuntu container on prx2 (VMID 102): Uptime Kuma, Beszel hub (`beszel.`; agents on every host and VM), second Pi-hole, nebula-sync | 10.69.20.115 | Terraform prod + Ansible |
 | prdsrv2 | Ubuntu VM on prx1 (VMID 101): the database server (Postgres, SQL Server, Oracle), primary Pi-hole, property-search | 10.69.20.114 | Terraform prod + Ansible + dotfiles |
 | tstsrv<N> | Ubuntu lab VMs on prx1 (VMID 899 + N) | 10.69.20.(199 + N) | Terraform lab + Ansible + dotfiles |
@@ -58,8 +58,9 @@ Rules and checks: `terraform/envs/*/variables.tf`, dotfiles `machines/README.md`
 | Database and app dumps | 01:30 | `/opt/backups` on prdsrv2 (databases) and prdsrv1 (n8n, Paperless, Homarr, Homelable), 14 days |
 | VM backups, prx1 (the only job since 2026-09-30) | 03:30 (`pbs-nightly`) | Proxmox Backup Server on prx2: 7 daily, 4 weekly, 3 monthly, verified Sundays |
 | VM backups, prx2 (prdsrv3) | 02:30 | `data` on prx2 |
+| Drift checks | 04:30, 04:40, 04:50 | Semaphore on prdsrv1 runs `scripts/drift-check.sh`: `terraform` (plan for prod), `hosts`, `vms` (Ansible `--check`). Changes nothing; on drift the run fails, emails, and push monitor `Drift checks (Semaphore)` goes down (decision 89) |
 | Off-site | 03:00 | Google Drive `homelab-offsite`, encrypted (keys: 1Password `homelab-rclone-offsite`), 30 days |
-| Alerts | on warnings and errors | Gmail, to `<user>+homelab@gmail.com` (Gmail filter on that address → label `Homelab`), from both hosts, the Backup Server and Uptime Kuma (every monitor, and a push monitor per backup job) |
+| Alerts | on warnings and errors | Gmail, to `<user>+homelab@gmail.com` (Gmail filter on that address → label `Homelab`), from both hosts, the Backup Server, Uptime Kuma (every monitor, and a push monitor per backup job) and Semaphore (a failed or drifted check) |
 
 ## Logging in
 

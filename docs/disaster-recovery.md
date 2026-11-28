@@ -12,7 +12,7 @@ cannot be recovered today and the order to close it.**
 | This repo (all code and docs) | Mac, and github.com/Tendulkarx/proxmox-lab (private) since 2026-09-25 | Yes |
 | Proxmox API tokens, root and turbx passwords | 1Password, vault Development (`proxmox-prx1-root`, `proxmox-prx2-root`; `proxmox-vm-console` is turbx's console password on every VM) | Yes |
 | SSH key `id_ed25519_homelab` | Mac, and 1Password (SSH Key item `id_ed25519_homelab`, vault Development, since 2026-09-24) | Yes |
-| Terraform state | Mac only, git-ignored | No, but rebuildable by re-import |
+| Terraform state | Postgres on prdsrv2, database `terraform` (since 2026-11-28, decision 90): in the nightly dump and the off-site copy. The Mac also keeps `terraform/envs/<env>/terraform.tfstate.last` after every `make up` (git-ignored) | Yes; and rebuildable by re-import |
 | Dotfiles | `~/development/dotfiles` | Yes, if pushed: github.com/Tendulkarx/dotfiles (private) |
 | App stacks (`/opt/docker/*` on prdsrv1, prdsrv2, prdsrv3) | github.com/Tendulkarx/homelab-apps (private; each host has a sparse checkout of its folders, `hosts/<host>`). `.env` values in 1Password as `homelab-<app>`, plus the per-host values in its README | Yes |
 | VM backups | prx1: Proxmox Backup Server on prx2 (`pbs-nightly` 03:30, 7 daily, 4 weekly, 3 monthly, verified weekly; the only job on prx1 since 2026-09-30). prx2 (prdsrv3): `nightly` 02:30 to its own `data` (keep 2). prx1's `data` holds no backups any more (the last old files were deleted 2026-09-30) | Survives prx1 entirely; not off-site (tier 2, phase 9) |
@@ -96,9 +96,15 @@ The VM disks on the NVMe `data` disk survive; the VM definitions in `/etc/pve` d
    if that item is gone too: `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_homelab`, then log in to each host's web
    UI shell as root and append the new public key to `/root/.ssh/authorized_keys`; do the same
    for turbx on each VM through the Proxmox VM console.
-4. Terraform state:
-   - prod: `make init ENV=prod`, then `make plan ENV=prod`. `imports.tf` re-adopts the VMs;
-     expect imports and 0 changes.
+4. Terraform state (in Postgres on prdsrv2, so `make init` needs Postgres up and `.env.op`'s
+   `PG_CONN_STR`):
+   - prod: `make init ENV=prod`, then `make plan ENV=prod`. Expect 0 changes. If the state is
+     gone, `imports.tf` re-adopts the VMs: expect imports and 0 changes.
+   - **Postgres not back yet** (prdsrv2 lost, and Terraform is needed first): work on the local
+     copy. In `terraform/envs/<env>/versions.tf` comment out the `backend "pg"` block, then
+     `cp terraform.tfstate.last terraform.tfstate` and `terraform -chdir=terraform/envs/<env> init -reconfigure`.
+     Once Postgres is restored, put the block back and run
+     `op run --env-file=.env.op -- terraform -chdir=terraform/envs/<env> init -migrate-state` to copy any change back.
    - lab: lab VMs are disposable: delete them in the UI, then `make up`.
 5. `make check`, `make audit`.
 
@@ -152,6 +158,8 @@ UniFi: VLAN 20 `10.69.20.0/24`, gateway `.1`, DHCP pool ending at `.199` (lab us
 7. On the Mac: `make hosts-check`, `make hosts`.
 
 ### D. Terraform
+
+The state is in Postgres on prdsrv2: restore Postgres (its dump holds database `terraform`) before this, or use the local copy as in "5. The Mac is lost or wiped", step 4.
 
 ```bash
 make init && make init ENV=prod
