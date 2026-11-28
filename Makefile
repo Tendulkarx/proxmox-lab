@@ -38,7 +38,7 @@ check:
 	@echo "check: OK"
 
 init: check
-	terraform -chdir=terraform/envs/$(ENV) init -upgrade
+	$(TF) init -upgrade
 
 fmt:
 	terraform fmt -recursive terraform
@@ -51,6 +51,8 @@ plan: check
 
 up: check
 	$(TF) apply
+	@# Local copy of the state after every apply: the break-glass if Postgres is down (docs/disaster-recovery.md)
+	@$(TF) state pull > terraform/envs/$(ENV)/terraform.tfstate.last && echo "state copy: terraform/envs/$(ENV)/terraform.tfstate.last"
 	@if [ "$(ENV)" = "lab" ]; then rm -f $(LAB_KNOWN_HOSTS); echo "cleared lab host keys ($(LAB_KNOWN_HOSTS)); they are re-learned on first connect"; fi
 
 list:

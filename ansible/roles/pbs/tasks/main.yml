@@ -144,8 +144,8 @@
   when: pve_alert_email | default(false)
   tags: [alerts]
   vars:
-    pbs_alert_user: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_user_ref | quote)) }}"
-    pbs_alert_password: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_password_ref | quote)) }}"
+    pbs_alert_user: "{{ (lookup('ansible.builtin.env', 'PVE_ALERT_USER') or lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_user_ref | quote))) }}"
+    pbs_alert_password: "{{ (lookup('ansible.builtin.env', 'PVE_ALERT_PASSWORD') or lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_password_ref | quote))) }}"
     pbs_alert_to: "{{ pbs_alert_user.split('@')[0] }}+{{ pve_alert_tag | default('homelab') }}@{{ pbs_alert_user.split('@')[1] }}"
   block:
     - name: Current notification targets and matchers

@@ -14,3 +14,11 @@ vm_console_password_ref: "op://Development/proxmox-vm-console/password"
 # Base domain of every app address (Caddy wildcard), read from 1Password only when a play uses
 # it; $DOMAIN wins, so a run can skip the lookup.
 homelab_domain: "{{ lookup('ansible.builtin.env', 'DOMAIN') or lookup('ansible.builtin.pipe', 'op read op://Development/homelab-shared/env/DOMAIN') }}"
+
+# Semaphore's drift-check key (decision 89): nightly --check runs from prdsrv1 against the Proxmox
+# hosts (root) and the prod VMs (admin_user). Public half only; the private half is in 1Password
+# homelab-semaphore (section ssh) and in Semaphore. Accepted only from these addresses; prdsrv1
+# adds its Docker networks, as a container reaching its own host comes from one of those.
+automation_ssh_pubkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEBesm63YOOBRsNA9OvsQ/e+ZM28Iimp8tES94JutHJk semaphore@prdsrv1"
+automation_ssh_from: "10.69.20.113"
+automation_ssh_key_state: present

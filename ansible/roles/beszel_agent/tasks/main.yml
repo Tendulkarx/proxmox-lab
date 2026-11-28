@@ -43,8 +43,8 @@
     content: |
       # Managed by Ansible (proxmox-lab role beszel_agent)
       HUB_URL={{ beszel_agent_hub_url }}
-      TOKEN={{ lookup('ansible.builtin.pipe', 'op read ' ~ (beszel_agent_token_ref | quote)) }}
-      KEY={{ lookup('ansible.builtin.pipe', 'op read ' ~ (beszel_agent_key_ref | quote)) }}
+      TOKEN={{ (lookup('ansible.builtin.env', 'BESZEL_AGENT_TOKEN') or lookup('ansible.builtin.pipe', 'op read ' ~ (beszel_agent_token_ref | quote))) }}
+      KEY={{ (lookup('ansible.builtin.env', 'BESZEL_AGENT_KEY') or lookup('ansible.builtin.pipe', 'op read ' ~ (beszel_agent_key_ref | quote))) }}
       SYSTEM_NAME={{ inventory_hostname }}
       EXTRA_FILESYSTEMS={{ beszel_agent_extra_filesystems }}
       DISABLE_SSH=true

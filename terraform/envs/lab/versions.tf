@@ -1,5 +1,11 @@
 terraform {
   required_version = ">= 1.6"
+  # State in Postgres on prdsrv2 (database terraform, schema tf_lab), shared by the Mac and
+  # Semaphore, with locking. The connection string is PG_CONN_STR, from 1Password through .env.op
+  # (item proxmox-terraform-state). Decision 90.
+  backend "pg" {
+    schema_name = "tf_lab"
+  }
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"

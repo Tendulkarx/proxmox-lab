@@ -111,6 +111,19 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Restart ssh
 
+# The drift-check key (Semaphore on prdsrv1, decision 89): only from automation_ssh_from, no
+# forwarding or terminal (`restrict`). Set automation_ssh_key_state: absent to remove it.
+- name: Drift-check key for {{ admin_user }} (from {{ automation_ssh_from }} only)
+  ansible.builtin.lineinfile:
+    path: "/home/{{ admin_user }}/.ssh/authorized_keys"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0600"
+    regexp: ' semaphore@prdsrv1$'
+    line: 'from="{{ automation_ssh_from }}",restrict {{ automation_ssh_pubkey }}'
+    state: "{{ automation_ssh_key_state }}"
+  tags: [automation_key]
+
 - name: Passwordless sudo for {{ admin_user }} (key-only SSH is the gate)
   ansible.builtin.copy:
     dest: /etc/sudoers.d/90-{{ admin_user }}
@@ -127,7 +140,7 @@
 - name: Console password for {{ admin_user }} (from 1Password)
   ansible.builtin.user:
     name: "{{ admin_user }}"
-    password: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (vm_console_password_ref | quote)) | password_hash('sha512', (inventory_hostname | hash('sha256'))[:16]) }}"
+    password: "{{ (lookup('ansible.builtin.env', 'VM_CONSOLE_PASSWORD') or lookup('ansible.builtin.pipe', 'op read ' ~ (vm_console_password_ref | quote))) | password_hash('sha512', (inventory_hostname | hash('sha256'))[:16]) }}"
     update_password: always
   no_log: true
   tags: [console_password]

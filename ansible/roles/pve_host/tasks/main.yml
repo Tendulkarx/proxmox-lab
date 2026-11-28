@@ -89,6 +89,18 @@
   notify: Restart ssh
   tags: [ssh]
 
+# The drift-check key (Semaphore on prdsrv1, decision 89): root, but only from automation_ssh_from
+# and with no forwarding or terminal (`restrict`). Set automation_ssh_key_state: absent to remove it.
+- name: Drift-check key for root (from {{ automation_ssh_from }} only)
+  ansible.builtin.lineinfile:
+    path: /root/.ssh/authorized_keys2
+    create: true
+    mode: "0600"
+    regexp: ' semaphore@prdsrv1$'
+    line: 'from="{{ automation_ssh_from }}",restrict {{ automation_ssh_pubkey }}'
+    state: "{{ automation_ssh_key_state }}"
+  tags: [ssh, automation_key]
+
 # S3: FQDN and DNS search domain ------------------------------------------------------------
 - name: Host FQDN is {{ pve_node }}.{{ pve_domain }}
   ansible.builtin.lineinfile:
@@ -431,8 +443,8 @@
   when: pve_alert_email | default(false)
   tags: [alerts]
   vars:
-    pve_alert_user: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_user_ref | quote)) }}"
-    pve_alert_password: "{{ lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_password_ref | quote)) }}"
+    pve_alert_user: "{{ (lookup('ansible.builtin.env', 'PVE_ALERT_USER') or lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_user_ref | quote))) }}"
+    pve_alert_password: "{{ (lookup('ansible.builtin.env', 'PVE_ALERT_PASSWORD') or lookup('ansible.builtin.pipe', 'op read ' ~ (pve_alert_password_ref | quote))) }}"
     pve_alert_to: "{{ pve_alert_user.split('@')[0] }}+{{ pve_alert_tag }}@{{ pve_alert_user.split('@')[1] }}"
   block:
     - name: Does the gmail target exist?
