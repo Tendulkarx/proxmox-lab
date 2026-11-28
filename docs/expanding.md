@@ -83,7 +83,9 @@ go-ahead after a preview (house rules).
 4. **Backups**: if the app keeps state beyond files Proxmox backs up consistently (a database,
    SQLite), add a part to `backups/dump.sh` (online copy) and its line in the header; the off-site
    copy takes all of `/opt/backups`. Test the part once.
-5. **Monitoring and dashboard**: an Uptime Kuma HTTP monitor (60 s, the Gmail notification, the
+5. **Monitoring and dashboard**: any email the app sends about the lab (alerts, failed jobs,
+   certificate notices) goes to `ALERT_EMAIL` in `homelab-shared` (the `+homelab` address, which
+   Gmail labels Homelab), referenced, never typed in. An Uptime Kuma HTTP monitor (60 s, the Gmail notification, the
    app's health address) placed in the `Apps` group of status page `homelab`; a tile in
    `homarr/apps.toml` (and `build-board.py`), then `python3 homarr/theme/layout.py --dry-run` and
    the real run; the host line in `homarr/widgets/notes.html`. Check `./check-updates.sh` lists the
