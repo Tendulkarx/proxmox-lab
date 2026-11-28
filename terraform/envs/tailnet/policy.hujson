@@ -1,0 +1,23 @@
+// Tailnet policy for the lab (proxmox-lab terraform/envs/tailnet; decision 91). Applied by Terraform:
+// edit here, `make plan ENV=tailnet`, `make up ENV=tailnet`. Changes in the admin console are overwritten.
+{
+	// The subnet router on prdsrv3 (homelab-apps tailscale). Tagged devices have no key expiry.
+	"tagOwners": {
+		"tag:router": ["autogroup:admin"],
+	},
+
+	// The router's route into the Server VLAN is approved automatically.
+	"autoApprovers": {
+		"routes": {
+			"10.69.20.0/24": ["tag:router"],
+		},
+	},
+
+	"grants": [
+		// The owner's own devices (phone, iPad, Macs) reach each other...
+		{"src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["*"]},
+		// ...and the Server VLAN through the router: the same reach as from the home network.
+		// The router itself starts nothing: no grant has tag:router as its source.
+		{"src": ["autogroup:member"], "dst": ["10.69.20.0/24"], "ip": ["*"]},
+	],
+}
