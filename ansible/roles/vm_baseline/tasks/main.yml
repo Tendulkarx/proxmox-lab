@@ -8,6 +8,8 @@
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 3600
+  # A refreshed package list is not a change to the machine (and would show as drift every night)
+  changed_when: false
 
 - name: Base packages
   ansible.builtin.apt:
