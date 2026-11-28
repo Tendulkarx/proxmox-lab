@@ -68,9 +68,10 @@ go-ahead after a preview (house rules).
    address; data in `./data`; any published port on `127.0.0.1` only) and `.env.example` holding
    only `op://` references. Add the folder to `hosts/prdsrv1`, a route to `caddy/etc/Caddyfile`,
    and a row to the README table.
-2. **1Password**: item `homelab-<app>` in vault Development. A Login item when the app has a login
-   (username `turbx`, a generated password, website the full `https://<app>.<domain>` address),
-   otherwise a Secure Note. One field per `.env` line in section `env`; tags `Homelab/app-env`,
+2. **1Password**: one item per app, `homelab-<app>` in vault Development (never a second item for
+   the web sign-in). A Login item when the app has a web sign-in (username `turbx`, a generated
+   password, website the full `https://<app>.<domain>` address, so autofill works), otherwise a
+   Secure Note (Caddy, the databases). One field per `.env` line in section `env`; tags `Homelab/app-env`,
    `Homelab/prdsrv1` and a role tag (`Homelab/monitoring`, `Homelab/network`, ...); the notes line
    "Environment for /opt/docker/<app>/.env on prdsrv1 (10.69.20.113) ... Reference:
    op://Development/homelab-<app>/env/<NAME>". Shared values (`DOMAIN`, a key another app owns)
