@@ -95,7 +95,12 @@ go-ahead after a preview (house rules).
    Container under its server (no IP: Homelable refuses a second node with the server's address),
    linked to the server with a `virtual` link, its role in the notes, and a check on the same
    address as its Uptime Kuma monitor (`https` for a web app, `tcp` `<ip>:<port>` for a database).
-   Helpers (a broker, a socket proxy, an agent) stay off the map.
+   Helpers (a broker, a socket proxy, an agent) stay off the map. Fill in its Homelable page
+   (Documentation; made when the node is added): the one-line summary, Configuration (homelab-apps
+   folder, 1Password item), Operations (restart, backup, update, monitor), Troubleshooting,
+   Dependencies and criticality (`high` if other things break without it). Only those sections:
+   the rest is regenerated from the device. Short facts there, longer guides in the vault, linked.
+   If it changes what depends on what, update the Library page **What depends on what**.
 7. **Documentation**: the prdsrv1 rows in `docs/home-setup-map.md` (and the dumps line, if step 4
    applied), `docs/disaster-recovery.md` likewise, a row in `docs/decisions.md`; in the vault,
    `Reference - Home Network` (host rows and service table), `Reference - Self-Hosted Services`,
