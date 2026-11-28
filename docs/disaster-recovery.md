@@ -159,10 +159,10 @@ UniFi: VLAN 20 `10.69.20.0/24`, gateway `.1`, DHCP pool ending at `.199` (lab us
 
 ### D. Terraform
 
-The state is in Postgres on prdsrv2: restore Postgres (its dump holds database `terraform`) before this, or use the local copy as in "5. The Mac is lost or wiped", step 4.
+Three envs: `lab`, `prod` and `tailnet` (Tailscale's rules and DNS; `make up ENV=tailnet` puts them back on a new or reset tailnet, given a new OAuth client in `homelab-tailscale`). The state is in Postgres on prdsrv2: restore Postgres (its dump holds database `terraform`) before this, or use the local copy as in "5. The Mac is lost or wiped", step 4.
 
 ```bash
-make init && make init ENV=prod
+make init && make init ENV=prod && make init ENV=tailnet
 ```
 
 ### E. Prod VMs

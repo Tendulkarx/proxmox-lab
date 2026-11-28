@@ -49,6 +49,7 @@ From any folder, `lab <command>` runs the make target here (`lab` alone goes to 
 | Log in | `make ssh NAME=<vm>` |
 | Health check | `make audit` (reports in `audit/`) |
 | Did the lab drift from the repo? | Semaphore checks every night (`semaphore.`): an email or `Drift checks (Semaphore)` down means a check found a difference; the run's last line says which. Run one now: Semaphore, project proxmox-lab, the job, **Run**. On the Mac without Semaphore: `make plan ENV=prod`, `make hosts-check`, `make configure ENV=prod ARGS="--check --diff"` |
+| Reach the lab away from home | Tailscale on the device (On Demand), then the usual names; rules and DNS: `make plan ENV=tailnet` / `make up ENV=tailnet` (`terraform/envs/tailnet/policy.hujson`); fallback: Teleport |
 | Preview prod changes | `make plan ENV=prod` |
 | Apply prod changes | `make up ENV=prod` |
 | Re-apply VM config | `make configure ENV=prod` / `ENV=lab` |

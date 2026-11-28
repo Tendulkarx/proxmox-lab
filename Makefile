@@ -1,5 +1,6 @@
 # proxmox-lab: common commands. Secrets come from 1Password via `op run`.
 #   make up                 create/update lab VMs to match terraform/envs/lab/vms.auto.tfvars
+#                           (ENV=prod for prod VMs, ENV=tailnet for Tailscale's rules and DNS)
 #   make plan               preview changes
 #   make list               show managed VMs
 #   make down NAME=tstsrv1    destroy ONE lab VM (it comes back on next `make up` unless removed from tfvars)
@@ -26,7 +27,7 @@ LAB_KNOWN_HOSTS := $(HOME)/.ssh/known_hosts.proxmox-lab
 .PHONY: help check init plan up list down destroy-lab ssh fmt validate ansible-deps configure forget-host hosts hosts-check prod-generate lxc-bootstrap
 
 help:
-	@sed -n '2,19p' Makefile
+	@sed -n '2,20p' Makefile
 
 check:
 	@command -v terraform >/dev/null || { echo "Install terraform: brew install hashicorp/tap/terraform"; exit 1; }
