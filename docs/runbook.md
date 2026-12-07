@@ -55,6 +55,44 @@ From any folder, `lab <command>` runs the make target here (`lab` alone goes to 
 | Re-apply VM config | `make configure ENV=prod` / `ENV=lab` |
 | Host hardening | `make hosts-check`, then `make hosts` |
 | Patch a VM | `make patch ENV=prod NAME=prdsrv2` |
+| Patch a Proxmox host | `make patch-host NAME=prx2` (asks before upgrading and before rebooting) |
+| Update everything | the next section |
+
+## Updating everything
+
+From the bottom up: the Backup Server first, then each host, then its guests, and the apps
+last. Each layer then changes on one already checked, and a fault points at one change
+(decision 92). Keep clear of 01:15 to 05:00 (dumps, backups, off-site, drift checks).
+
+1. `lab status`: every guest running, last night's backups OK. Read
+   `cd ~/development/homelab-apps && ./check-updates.sh`; leave major versions (Postgres in
+   particular) for a session of their own.
+2. **prx2**: `make patch-host NAME=prx2` (the Backup Server and kernel; the reboot brings prdsrv3
+   back). Then `make backup-vm HOST=10.69.20.131 VMID=102` and `make patch ENV=prod NAME=prdsrv3`.
+   Check the Backup Server page (port 8007) and that both Pi-holes answer.
+3. **prx1**: `make backup NAME=prdsrv2`, `make backup NAME=prdsrv1`, then
+   `make patch-host NAME=prx1` (the start order brings prdsrv2 up before prdsrv1).
+4. **Guests on prx1**: `make patch ENV=prod NAME=prdsrv2`, then `prdsrv1` (its apps need
+   prdsrv2's databases; prdsrv3's Pi-hole answers DNS meanwhile).
+5. **Apps**: `./update.sh --dry-run`, read the notes for n8n, Metabase, Paperless and the
+   databases, then `./update.sh` without `tailscale` when away (see below).
+6. **Check**: `lab status`, Uptime Kuma all green, run the Semaphore drift job now. A browser
+   that cannot reach the apps afterwards is holding dead connections: quit it fully and reopen.
+
+**Away from home (over Tailscale)** the tunnel runs through prdsrv3 on prx2, so three steps cut
+it for a minute or three: the prx2 reboot, patching prdsrv3 (the Docker update restarts every
+container on it) and updating the `tailscale` app. A step interrupted halfway can leave apt
+half-installed, or the router stopped with no way back in. So:
+
+- prx2: `make patch-host` is already safe; the upgrade runs on the host, and the script
+  reconnects after the reboot.
+- prdsrv3: start the upgrade on the container itself, then let `make patch` confirm it:
+  `ssh prdsrv3 'sudo systemd-run --unit=patch --collect --setenv=DEBIAN_FRONTEND=noninteractive sh -c "apt-get update -qq && apt-get -y -o Dpkg::Options::=--force-confold full-upgrade"'`;
+  when `ssh prdsrv3` works again, `make patch ENV=prod NAME=prdsrv3` (expect "packages changed: False").
+- `tailscale`, last: bump its tag in homelab-apps, commit and push, then
+  `ssh prdsrv3 'cd /opt/docker && git pull -q && cd tailscale && docker compose pull -q && sudo systemd-run --unit=ts-update --collect --property=WorkingDirectory=/opt/docker/tailscale sh -c "sleep 3; docker compose up -d"'`
+  (the new image downloads before the tunnel drops; prdsrv3 restarts it alone). Remove the
+  old image afterwards.
 
 ## When something goes wrong
 

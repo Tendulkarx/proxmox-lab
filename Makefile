@@ -10,6 +10,7 @@
 #   make hosts-check        dry run of Proxmox host hardening;  make hosts  applies it
 #   make backup-vm HOST=<ip> VMID=<id> [STORAGE=pbs]   one-off backup to that host's `data` (or the Backup Server)
 #   make patch ENV=prod NAME=prdsrv2      OS updates + reboot if needed, one VM at a time
+#   make patch-host NAME=prx2         OS updates on a Proxmox host; asks before upgrading and rebooting
 #   make audit              read-only audit of hosts AND all VMs; reports land in audit/
 #   make status             one screen: hosts, VMs, pending hardware changes, backup disk, last backup
 #   make backup NAME=prdsrv1          one-off backup of a VM by name (finds its host and VMID)
@@ -27,7 +28,7 @@ LAB_KNOWN_HOSTS := $(HOME)/.ssh/known_hosts.proxmox-lab
 .PHONY: help check init plan up list down destroy-lab ssh fmt validate ansible-deps configure forget-host hosts hosts-check prod-generate lxc-bootstrap
 
 help:
-	@sed -n '2,20p' Makefile
+	@sed -n '2,21p' Makefile
 
 check:
 	@command -v terraform >/dev/null || { echo "Install terraform: brew install hashicorp/tap/terraform"; exit 1; }
@@ -140,6 +141,12 @@ patch:
 	@inv=ansible/inventory/$(ENV).yml; test -f $$inv || inv=ansible/inventory/$(ENV).generated.yml; \
 	  cd ansible && ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o StrictHostKeyChecking=accept-new $(if $(filter lab,$(ENV)),-o UserKnownHostsFile=$(LAB_KNOWN_HOSTS),)" \
 	  ansible-playbook -i ../$$inv playbooks/patch.yml --limit $(NAME) $(ARGS)
+
+.PHONY: patch-host
+# Proxmox hosts: the upgrade runs on the host itself, so it survives a dropped connection
+patch-host:
+	@test -n "$(NAME)" || { echo "Usage: make patch-host NAME=prx1|prx2"; exit 1; }
+	@scripts/patch-host.sh $(NAME)
 
 .PHONY: status backup restart
 status:
