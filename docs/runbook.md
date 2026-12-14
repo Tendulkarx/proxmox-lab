@@ -63,15 +63,18 @@ From any folder, `lab <command>` runs the make target here (`lab` alone goes to 
 From the bottom up: the Backup Server first, then each host, then its guests, and the apps
 last. Each layer then changes on one already checked, and a fault points at one change
 (decision 92). Keep clear of 01:15 to 05:00 (dumps, backups, off-site, drift checks).
+Every exact command, at home and away, step by step: vault
+`30-resources/homelab/Guide - Updating the Home Lab.md`.
 
 1. `lab status`: every guest running, last night's backups OK. Read
    `cd ~/development/homelab-apps && ./check-updates.sh`; leave major versions (Postgres in
    particular) for a session of their own.
-2. **prx2**: `make patch-host NAME=prx2` (the Backup Server and kernel; the reboot brings prdsrv3
-   back). Then `make backup-vm HOST=10.69.20.131 VMID=102` and `make patch ENV=prod NAME=prdsrv3`.
+2. **prx2**: `make backup NAME=prdsrv3`, then `make patch-host NAME=prx2` (the Backup Server and
+   kernel; the reboot brings prdsrv3 back). Then `make patch ENV=prod NAME=prdsrv3`.
    Check the Backup Server page (port 8007) and that both Pi-holes answer.
-3. **prx1**: `make backup NAME=prdsrv2`, `make backup NAME=prdsrv1`, then
-   `make patch-host NAME=prx1` (the start order brings prdsrv2 up before prdsrv1).
+3. **prx1**: `make backup NAME=prdsrv2 STORAGE=pbs`, `make backup NAME=prdsrv1 STORAGE=pbs`
+   (without `STORAGE=pbs` they land on prx1's own `data`), then `make patch-host NAME=prx1`
+   (the start order brings prdsrv2 up before prdsrv1).
 4. **Guests on prx1**: `make patch ENV=prod NAME=prdsrv2`, then `prdsrv1` (its apps need
    prdsrv2's databases; prdsrv3's Pi-hole answers DNS meanwhile).
 5. **Apps**: `./update.sh --dry-run`, read the notes for n8n, Metabase, Paperless and the
@@ -86,9 +89,11 @@ half-installed, or the router stopped with no way back in. So:
 
 - prx2: `make patch-host` is already safe; the upgrade runs on the host, and the script
   reconnects after the reboot.
-- prdsrv3: start the upgrade on the container itself, then let `make patch` confirm it:
-  `ssh prdsrv3 'sudo systemd-run --unit=patch --collect --setenv=DEBIAN_FRONTEND=noninteractive sh -c "apt-get update -qq && apt-get -y -o Dpkg::Options::=--force-confold full-upgrade"'`;
-  when `ssh prdsrv3` works again, `make patch ENV=prod NAME=prdsrv3` (expect "packages changed: False").
+- prdsrv3: start the upgrade on the container itself, wait for its exit code, then let
+  `make patch` confirm it:
+  `ssh prdsrv3 'sudo rm -f /run/patch.rc; sudo systemd-run --unit=patch --collect --setenv=DEBIAN_FRONTEND=noninteractive sh -c "apt-get update -qq && apt-get -y -o Dpkg::Options::=--force-confold full-upgrade; echo \$? > /run/patch.rc"'`,
+  then `until ssh -o ConnectTimeout=5 prdsrv3 'cat /run/patch.rc' 2>/dev/null; do sleep 15; done`
+  (prints `0` when done), then `make patch ENV=prod NAME=prdsrv3` (expect "packages changed: False").
 - `tailscale`, last: bump its tag in homelab-apps, commit and push, then
   `ssh prdsrv3 'cd /opt/docker && git pull -q && cd tailscale && docker compose pull -q && sudo systemd-run --unit=ts-update --collect --property=WorkingDirectory=/opt/docker/tailscale sh -c "sleep 3; docker compose up -d"'`
   (the new image downloads before the tunnel drops; prdsrv3 restarts it alone). Remove the
